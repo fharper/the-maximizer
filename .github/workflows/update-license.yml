@@ -1,0 +1,41 @@
+---
+name: Update License Year
+
+on:
+  schedule:
+    - cron: '0 4 1 1 *'  # January 1st at 04:00 UTC, which is 11 PM Eastern on December 31st
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update-license-year:
+    runs-on: ubuntu-latest
+    steps:
+
+      - uses: actions/checkout@v7.0.1
+
+      # the action fails on a license without a year, like the Unlicense
+      - name: Check for a copyright year
+        id: year
+        run: |
+          if grep -Eiq 'copyright[[:space:]]+(\(c\)[[:space:]]+)?[0-9]{4}' LICENSE; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No copyright year in LICENSE: nothing to update."
+          fi
+
+      - uses: FantasticFiasco/action-update-license-year@v3.0.4
+        if: steps.year.outputs.found == 'true'
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          # if needed them to be signed
+          # commitAuthorName: 'Fred'
+          # commitAuthorEmail: ${{ secrets.GPG_EMAIL }}
+          # gpgPrivateKey: ${{ secrets.GPG_KEY }}
+          # gpgPassphrase: ${{ secrets.GPG_PASSPHRASE }}
+          # if using commit prefixes
+          # commitTitle: "chore: update license years for {{currentYear}}"
+          # prTitle: "chore: update license years for {{currentYear}}"

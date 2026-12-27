@@ -57,6 +57,11 @@ jobs:
           # Also takes the keychain out of the search list
           security delete-keychain "$keychain"
 
+      # A release signed by another certificate makes every user give the Accessibility permission again
+      - name: Check the app is signed with the certificate
+        run: |
+          codesign --verify --strict -R='identifier "dev.fred.the-maximizer" and certificate leaf = H"ff4b53cf0450860f9ccdd94ddfe5f36ad191b302"' "build/The Maximizer.app"
+
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}

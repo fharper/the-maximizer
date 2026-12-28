@@ -1,0 +1,70 @@
+---
+name: Release
+on:
+  push:
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+env:
+  # No space in the name: GitHub renames assets with special characters
+  ASSET: TheMaximizer.app.zip
+
+jobs:
+  release:
+    runs-on: macos-26
+    permissions:
+      contents: write
+    steps:
+
+      - name: Checkout this repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Check the tag matches the app version
+        run: |
+          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Info.plist)
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error file=Info.plist::CFBundleShortVersionString is $version, but the tag is $GITHUB_REF_NAME. Set it to $GITHUB_REF_NAME, commit, then tag that commit."
+            exit 1
+          fi
+
+      # No signing identity on the runner, so build.sh signs ad-hoc
+      - name: Build the app
+        run: ./build.sh
+
+      # The same certificate for every release keeps the Accessibility permission across updates
+      - name: Sign the app with the certificate
+        env:
+          SIGNING_CERTIFICATE: ${{ secrets.SIGNING_CERTIFICATE }}
+          SIGNING_CERTIFICATE_PASSWORD: ${{ secrets.SIGNING_CERTIFICATE_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          keychain_password=$(openssl rand -hex 16)
+          echo "$SIGNING_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$RUNNER_TEMP/certificate.p12" -P "$SIGNING_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$keychain"
+          rm "$RUNNER_TEMP/certificate.p12"
+          # Without this, codesign waits on a password dialog nobody can answer
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" > /dev/null
+          identity=$(security find-identity -p codesigning "$keychain" | awk '/^ *1\)/ { print $2; exit }')
+          # codesign on the runner only finds an identity whose keychain is in the search list
+          listed=()
+          while read -r entry; do listed+=("${entry//\"/}"); done < <(security list-keychains -d user)
+          security list-keychains -d user -s "$keychain" "${listed[@]}"
+          codesign --force --timestamp=none --keychain "$keychain" --sign "$identity" "build/The Maximizer.app"
+          # Also takes the keychain out of the search list
+          security delete-keychain "$keychain"
+
+      # A release signed by another certificate makes every user give the Accessibility permission again
+      - name: Check the app is signed with the certificate
+        run: |
+          codesign --verify --strict -R='identifier "dev.fred.the-maximizer" and certificate leaf = H"ff4b53cf0450860f9ccdd94ddfe5f36ad191b302"' "build/The Maximizer.app"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ditto -c -k --keepParent "build/The Maximizer.app" "$ASSET"
+          gh release create "$GITHUB_REF_NAME" "$ASSET" --verify-tag --generate-notes

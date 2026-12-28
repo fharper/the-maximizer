@@ -14,7 +14,6 @@ updates:
 
   - package-ecosystem: docker
     directories:
-      - /.tools/hadolint
       - /.tools/swift-format
     schedule:
       interval: weekly
@@ -30,9 +29,6 @@ updates:
   - package-ecosystem: pip
     directories:
       - /.tools/check-jsonschema
-      - /.tools/clang-format
-      - /.tools/cppcheck
-      - /.tools/shellcheck
       - /.tools/yamllint
     schedule:
       interval: weekly

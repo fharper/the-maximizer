@@ -1,5 +1,7 @@
 #!/usr/bin/env zsh
 # Builds "The Maximizer.app" into the build folder next to this script.
+# A test build gets its own bundle ID, so it never shares the installed app's
+# menubar setting, permission or login item. --release builds the real app.
 set -euo pipefail
 cd "${0:A:h}" || exit 1
 
@@ -20,6 +22,10 @@ fi
 # Without -target, the app only runs on the macOS that built it, or later
 swiftc -O -target "$(uname -m)-apple-macos13.0" -o "$APP/Contents/MacOS/TheMaximizer" Sources/*.swift
 cp Info.plist "$APP/Contents/"
+if [[ "${1:-}" != "--release" ]]; then
+    /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier dev.fred.the-maximizer.dev" \
+        -c "Set :CFBundleName The Maximizer Dev" "$APP/Contents/Info.plist"
+fi
 cp AppIcon.icns "$APP/Contents/Resources/"
 codesign --force --sign "${sign_id:--}" "$APP"
 

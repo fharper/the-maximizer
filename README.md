@@ -46,7 +46,7 @@ cd the-maximizer
 ./build.sh
 ```
 
-The app lands in `build/The Maximizer.app`. It's signed with the first code signing identity in your keychain, or ad-hoc if you have none.
+The app lands in `build/The Maximizer.app`, as a test build named The Maximizer Dev with its own bundle ID, so it never mixes its settings with an installed copy. To build the real app, run `./build.sh --release`. It's signed with the first code signing identity in your keychain, or ad-hoc if you have none.
 
 The app icon is `AppIcon.icns`, drawn by `make-icon.swift`. To redraw it, delete `AppIcon.icns` and build again.
 

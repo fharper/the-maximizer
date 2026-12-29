@@ -31,7 +31,7 @@ jobs:
 
       # No signing identity on the runner, so build.sh signs ad-hoc
       - name: Build the app
-        run: ./build.sh
+        run: ./build.sh --release
 
       # The same certificate for every release keeps the Accessibility permission across updates
       - name: Sign the app with the certificate

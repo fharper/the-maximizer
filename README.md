@@ -23,6 +23,17 @@ When the displays change, macOS shrinks or moves your windows to fit the new set
 
 macOS 13 or later.
 
+## Install
+
+```zsh
+brew trust --cask fharper/tap/the-maximizer
+brew install fharper/tap/the-maximizer
+```
+
+The Maximizer isn't notarized, so macOS blocks its first launch. To allow it, open System Settings > Privacy & Security and click Open Anyway.
+
+To build it from source instead, see [Build](#build).
+
 ## Build
 
 Building needs the Xcode Command Line Tools (`xcode-select --install`), for `swift` and `swiftc`.

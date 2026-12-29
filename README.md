@@ -1,5 +1,7 @@
 # The Maximizer
 
+![The Maximizer card, with the app icon: two white arrows pointing out to opposite corners on a dark grey rounded square](media/social-preview.png)
+
 A macOS menubar app that keeps maximized windows maximized when a display is connected, disconnected or changes resolution.
 
 ## Heads-up
